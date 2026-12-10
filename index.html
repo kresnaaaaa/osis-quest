@@ -241,11 +241,19 @@ button.pill:hover{background:rgba(255,255,255,.17);border-color:rgba(255,255,255
 .diff-expert{background:#f3ebff;color:#5b2b9c}
 .question{font-size:19px;line-height:1.55;color:var(--navy);font-weight:850;margin:14px 0 18px}
 .answers{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.answers.pg-list{grid-template-columns:1fr;gap:9px}
 .answer{background:#f7f9fd;border:1px solid #dce3ef;border-radius:12px;padding:13px 15px;text-align:left;font-weight:800;color:#2e3f5c;transition:all .15s}
+.answer.pg-opt{display:flex;align-items:center;gap:12px;padding:11px 14px}
+.opt-letter{width:30px;height:30px;border-radius:9px;background:#e8effb;color:var(--navy);font-weight:900;font-size:13px;display:grid;place-items:center;flex:none;transition:all .15s}
 .answer:hover:not(:disabled){border-color:#7d9ed6;background:#edf3ff;transform:translateY(-1px)}
+.answer:hover:not(:disabled) .opt-letter{background:var(--navy);color:#fff}
 .answer:disabled{cursor:default;opacity:1}
 .answer.correct{border-color:#5bb88e;background:var(--green-soft);color:#156543}
+.answer.correct .opt-letter{background:#1e8759;color:#fff}
 .answer.wrong{border-color:#dc8d92;background:var(--red-soft);color:#992b32}
+.answer.wrong .opt-letter{background:#c4454d;color:#fff}
+.quiz-mode-bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.kbd-hint{font-size:11px;color:#738198;margin-top:10px}
 .feedback{padding:14px 16px;border-radius:12px;margin-top:14px;line-height:1.6}
 .feedback.ok{background:var(--green-soft);color:#156543;border:1px solid #b6e6cd}
 .feedback.no{background:var(--red-soft);color:#982b33;border:1px solid #f0c2c6}
@@ -375,7 +383,7 @@ button.pill:hover{background:rgba(255,255,255,.17);border-color:rgba(255,255,255
       <div class="feature-pills">
         <span class="feature-pill">🗺️ 5 Pos Misi</span>
         <span class="feature-pill">⚙️ Lab &amp; Grafik cermin y = x</span>
-        <span class="feature-pill">🏆 24 Bank Soal Acak</span>
+        <span class="feature-pill">🏆 Latihan PG (A–E) + Campuran</span>
         <span class="feature-pill">💾 Progres Tersimpan Otomatis</span>
       </div>
       <div class="panel" style="max-width:460px;margin-top:18px">
@@ -696,12 +704,16 @@ button.pill:hover{background:rgba(255,255,255,.17);border-color:rgba(255,255,255
 
 <!-- POS 4 -->
 <section class="screen hidden" id="pos4">
-  <div class="pos-head"><div class="pos-title"><div class="pos-icon">🏆</div><div><h2>Panggung Utama &amp; Lapangan</h2><p>Pos 4 • Kuis 10 soal progresif (dari bank 24 soal)</p></div></div><button class="back" data-map type="button">← Kembali ke Peta</button></div>
+  <div class="pos-head"><div class="pos-title"><div class="pos-icon">🏆</div><div><h2>Panggung Utama &amp; Lapangan</h2><p>Pos 4 • Latihan Soal Pilihan Ganda (A–E) &amp; Kuis Campuran</p></div></div><button class="back" data-map type="button">← Kembali ke Peta</button></div>
+  <div class="quiz-mode-bar" role="tablist" aria-label="Pilih mode latihan soal">
+    <button class="mode-btn active" role="tab" aria-selected="true" data-qmode="pg" type="button">📝 Latihan Pilihan Ganda (A–E)</button>
+    <button class="mode-btn" role="tab" aria-selected="false" data-qmode="mixed" type="button">🎲 Kuis Campuran (PG A–E, B/S, Isian)</button>
+  </div>
   <div class="card" id="quizCard">
     <div class="question-top">
       <span class="q-number" id="quizProgress">Soal 1 dari 10</span>
       <div style="display:flex;gap:7px;align-items:center;flex-wrap:wrap">
-        <span class="q-type" id="quizType">PILIHAN GANDA</span>
+        <span class="q-type" id="quizType">PILIHAN GANDA (A–E)</span>
         <span class="quiz-difficulty diff-easy" id="quizDifficulty">MUDAH</span>
       </div>
     </div>
@@ -713,7 +725,10 @@ button.pill:hover{background:rgba(255,255,255,.17);border-color:rgba(255,255,255
     <div class="question" id="questionText"></div>
     <div id="answerArea"></div>
     <div id="feedback" aria-live="polite"></div>
-    <div style="display:flex;justify-content:flex-end;margin-top:16px"><button class="btn primary hidden" id="nextQuestion" type="button">Soal berikutnya →</button></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:16px">
+      <span class="kbd-hint" id="quizKbdHint">💡 Tip: tekan tombol A–E di keyboard untuk memilih, lalu Enter untuk lanjut.</span>
+      <button class="btn primary hidden" id="nextQuestion" type="button">Soal berikutnya →</button>
+    </div>
   </div>
 
   <div class="card hidden" id="quizDone">
@@ -860,34 +875,39 @@ const DIFFICULTY={
 };
 
 const questionBank=[
- // Easy (6)
- {id:"e1",difficulty:"easy",topic:"composition",type:"Pilihan Ganda",kind:"mc",q:"Seksi Acara memakai f(x) = 2x + 1 dan Seksi Dana memakai g(x) = 3x − 2. Bentuk (g ∘ f)(x) adalah ...",opts:["6x + 1","6x − 1","5x + 1","6x + 3"],a:0,why:"g(f(x)) = 3(2x + 1) − 2 = 6x + 3 − 2 = 6x + 1."},
+ // === PILIHAN GANDA A-E (15 soal: 4 Mudah, 4 Sedang, 4 Sulit, 3 Ahli) ===
+ {id:"pg_e1",difficulty:"easy",topic:"composition",type:"Pilihan Ganda (A–E)",kind:"mc",q:"Seksi Acara memakai f(x) = 2x + 1 dan Seksi Dana memakai g(x) = 3x − 2. Bentuk (g ∘ f)(x) adalah ...",opts:["6x + 1","6x − 1","5x + 1","6x + 3","6x − 3"],a:0,why:"g(f(x)) = 3(2x + 1) − 2 = 6x + 3 − 2 = 6x + 1."},
+ {id:"pg_e2",difficulty:"easy",topic:"composition",type:"Pilihan Ganda (A–E)",kind:"mc",q:"Diketahui f(x) = x + 4 dan g(x) = 2x. Nilai (f ∘ g)(2) adalah ...",opts:["6","8","10","12","14"],a:1,why:"Kerjakan g lebih dahulu: g(2) = 4. Lalu f(4) = 4 + 4 = 8."},
+ {id:"pg_e3",difficulty:"easy",topic:"inverse",type:"Pilihan Ganda (A–E)",kind:"mc",q:"Jika f(x) = 4x − 3, maka nilai f⁻¹(9) adalah ...",opts:["1","2","3","4","6"],a:2,why:"9 = 4x − 3, sehingga 4x = 12 dan x = 3."},
+ {id:"pg_e4",difficulty:"easy",topic:"properties",type:"Pilihan Ganda (A–E)",kind:"mc",q:"Diketahui I(x) = x adalah fungsi identitas dan f(x) = 5x − 2. Hasil dari (f ∘ I)(x) adalah ...",opts:["x","5x + 2","5x − 2","(x + 2)/5","2 − 5x"],a:2,why:"Fungsi identitas tidak mengubah input: (f ∘ I)(x) = f(I(x)) = f(x) = 5x − 2."},
+
+ {id:"pg_m1",difficulty:"medium",topic:"inverse",type:"Pilihan Ganda (A–E)",kind:"mc",q:"Jika f(x) = 2x + 7, maka rumus fungsi invers f⁻¹(x) adalah ...",opts:["(x + 7)/2","(x − 7)/2","2x − 7","(x − 2)/7","(7 − x)/2"],a:1,why:"Misal y = 2x + 7. Tukar x dan y: x = 2y + 7, sehingga y = (x − 7)/2."},
+ {id:"pg_m2",difficulty:"medium",topic:"domain",type:"Pilihan Ganda (A–E)",kind:"mc",q:"Pada fungsi f(x) = 5/(x − 3), nilai x yang harus dikecualikan dari domain agar terdefinisi adalah ...",opts:["−5","−3","0","3","5"],a:3,why:"Penyebut tidak boleh nol. x − 3 = 0 menghasilkan x = 3."},
+ {id:"pg_m3",difficulty:"medium",topic:"composition",type:"Pilihan Ganda (A–E)",kind:"mc",q:"Diketahui f(x) = 2x + 3 dan g(x) = x − 5. Nilai (g ∘ f)(4) adalah ...",opts:["1","4","6","11","16"],a:2,why:"f(4) = 2(4) + 3 = 11, kemudian g(11) = 11 − 5 = 6."},
+ {id:"pg_m4",difficulty:"medium",topic:"inverseComposition",type:"Pilihan Ganda (A–E)",kind:"mc",q:"Diketahui f(x) = 2x + 1 dan g(x) = x − 4. Nilai (g ∘ f)⁻¹(5) adalah ...",opts:["1","2","3","4","7"],a:3,why:"(g ∘ f)(x) = (2x + 1) − 4 = 2x − 3. Setarakan 2x − 3 = 5, diperoleh x = 4."},
+
+ {id:"pg_h1",difficulty:"hard",topic:"inverse",type:"Pilihan Ganda (A–E)",kind:"mc",q:"Jika f(x) = (3x + 2)/(x − 4) dengan x ≠ 4, rumus invers f⁻¹(x) adalah ...",opts:["(4x + 2)/(x − 3)","(4x − 2)/(x + 3)","(3x + 2)/(x + 4)","(x − 4)/(3x + 2)","(4x + 2)/(3 − x)"],a:0,why:"Dengan rumus (dx − b)/(a − cx), diperoleh (−4x − 2)/(3 − x) yang setara dengan (4x + 2)/(x − 3)."},
+ {id:"pg_h2",difficulty:"hard",topic:"domain",type:"Pilihan Ganda (A–E)",kind:"mc",q:"Fungsi pecahan linear f(x) = (ax + b)/(cx + d) memiliki invers berbentuk fungsi pecahan linear jika ...",opts:["a + b + c + d = 0","ad − bc ≠ 0","ad − bc = 0","a = c dan b = d","a + d ≠ b + c"],a:1,why:"Determinan ad − bc harus tidak nol agar fungsi pecahan tidak menjadi konstan."},
+ {id:"pg_h3",difficulty:"hard",topic:"properties",type:"Pilihan Ganda (A–E)",kind:"mc",q:"Diketahui f(x) = x + 2 dan g(x) = 3x. Pernyataan yang BENAR mengenai (f ∘ g)(1) dan (g ∘ f)(1) adalah ...",opts:["(f ∘ g)(1) = 5 dan (g ∘ f)(1) = 9, jadi tidak komutatif","(f ∘ g)(1) = 9 dan (g ∘ f)(1) = 5, jadi tidak komutatif","(f ∘ g)(1) = 5 dan (g ∘ f)(1) = 5, jadi komutatif","(f ∘ g)(1) = 9 dan (g ∘ f)(1) = 9, jadi komutatif","(f ∘ g)(1) = 6 dan (g ∘ f)(1) = 6, jadi identitas"],a:0,why:"(f ∘ g)(1) = f(3) = 5, sedangkan (g ∘ f)(1) = g(3) = 9. Karena 5 ≠ 9, komposisi tidak komutatif."},
+ {id:"pg_h4",difficulty:"hard",topic:"inverseComposition",type:"Pilihan Ganda (A–E)",kind:"mc",q:"Jika f(x) = 2x − 1 dan g(x) = 3x + 6, maka nilai (g ∘ f)⁻¹(15) adalah ...",opts:["1","2","3","4","5"],a:1,why:"g(f(x)) = 3(2x − 1) + 6 = 6x + 3. Setarakan 6x + 3 = 15 → 6x = 12 → x = 2."},
+
+ {id:"pg_x1",difficulty:"expert",topic:"composition",type:"Pilihan Ganda (A–E)",kind:"mc",q:"Jika f(x) = (x + 1)/(x + 2) dan g(x) = 2x + 1, nilai (g ∘ f)(2) adalah ...",opts:["3/2","2","5/2","3","7/2"],a:2,why:"f(2) = 3/4. Lalu g(3/4) = 2(3/4) + 1 = 3/2 + 1 = 5/2."},
+ {id:"pg_x2",difficulty:"expert",topic:"composition",type:"Pilihan Ganda (A–E)",kind:"mc",q:"Diketahui g(x) = 2x + 1 dan (g ∘ f)(x) = 4x − 3. Rumus fungsi f(x) adalah ...",opts:["2x − 2","2x − 1","2x + 2","4x − 4","2x − 4"],a:0,why:"Karena g(f(x)) = 2·f(x) + 1 = 4x − 3, maka 2·f(x) = 4x − 4, sehingga f(x) = 2x − 2."},
+ {id:"pg_x3",difficulty:"expert",topic:"inverseComposition",type:"Pilihan Ganda (A–E)",kind:"mc",q:"Diketahui f(x) = 2x + 3 dan g(x) = (x − 1)/2. Rumus (g ∘ f)⁻¹(x) adalah ...",opts:["x + 1","x − 1","2x − 1","(x − 1)/2","x − 2"],a:1,why:"g(f(x)) = (2x + 3 − 1)/2 = x + 1. Invers dari x + 1 adalah x − 1."},
+
+ // === BENAR/SALAH & ISIAN SINGKAT untuk Mode Campuran (12 soal) ===
  {id:"e2",difficulty:"easy",topic:"properties",type:"Benar / Salah",kind:"tf",q:"Pada umumnya, komposisi fungsi bersifat komutatif: (f ∘ g)(x) = (g ∘ f)(x).",a:false,why:"Salah. Komposisi umumnya tidak komutatif. Urutan fungsi dapat mengubah hasil."},
- {id:"e3",difficulty:"easy",topic:"inverse",type:"Isian Singkat",kind:"fill",q:"Jika f(x) = 4x − 3, berapakah nilai f⁻¹(9)?",a:3,why:"9 = 4x − 3, sehingga 4x = 12 dan x = 3."},
- {id:"e4",difficulty:"easy",topic:"composition",type:"Pilihan Ganda",kind:"mc",q:"Diketahui f(x) = x + 4 dan g(x) = 2x. Nilai (f ∘ g)(2) adalah ...",opts:["6","8","10","12"],a:1,why:"Kerjakan g lebih dahulu: g(2) = 4. Lalu f(4) = 4 + 4 = 8."},
  {id:"e5",difficulty:"easy",topic:"properties",type:"Benar / Salah",kind:"tf",q:"Fungsi identitas I(x) = x memenuhi (f ∘ I)(x) = f(x).",a:true,why:"Benar. I(x) tidak mengubah nilai input, sehingga f(I(x)) = f(x)."},
  {id:"e6",difficulty:"easy",topic:"inverse",type:"Isian Singkat",kind:"fill",q:"Untuk f(x) = 3x + 6, nilai f⁻¹(15) adalah ...",a:3,why:"15 = 3x + 6, maka 3x = 9 dan x = 3."},
- // Medium (6)
- {id:"m1",difficulty:"medium",topic:"composition",type:"Isian Singkat",kind:"fill",q:"Diketahui f(x) = 2x + 3 dan g(x) = x − 5. Nilai (g ∘ f)(4) adalah ...",a:6,why:"f(4) = 11, kemudian g(11) = 11 − 5 = 6."},
- {id:"m2",difficulty:"medium",topic:"inverse",type:"Pilihan Ganda",kind:"mc",q:"Jika f(x) = 2x + 7, rumus f⁻¹(x) adalah ...",opts:["(x + 7)/2","(x − 7)/2","2x − 7","(x − 2)/7"],a:1,why:"Misal y = 2x + 7. Tukar x dan y: x = 2y + 7, sehingga y = (x − 7)/2."},
- {id:"m3",difficulty:"medium",topic:"inverseComposition",type:"Isian Singkat",kind:"fill",q:"f(x) = 2x + 1 dan g(x) = x − 4. Nilai (g ∘ f)⁻¹(5) adalah ...",a:4,why:"(g ∘ f)(x) = 2x − 3. Inversnya (x + 3)/2, jadi (g ∘ f)⁻¹(5) = (5 + 3)/2 = 4."},
  {id:"m4",difficulty:"medium",topic:"properties",type:"Benar / Salah",kind:"tf",q:"Komposisi fungsi bersifat asosiatif: (f ∘ g) ∘ h = f ∘ (g ∘ h), selama komposisinya terdefinisi.",a:true,why:"Benar. Pengelompokan boleh berubah tanpa mengubah urutan fungsi yang diterapkan."},
  {id:"m5",difficulty:"medium",topic:"inverse",type:"Isian Singkat",kind:"fill",q:"Jika f(x) = (2x + 1)/(x + 1), tentukan nilai f⁻¹(1).",a:0,why:"Setarakan (2x + 1)/(x + 1) = 1. Diperoleh 2x + 1 = x + 1, sehingga x = 0."},
- {id:"m6",difficulty:"medium",topic:"domain",type:"Pilihan Ganda",kind:"mc",q:"Pada fungsi f(x) = 5/(x − 3), nilai x yang harus dikecualikan dari domain adalah ...",opts:["−5","−3","3","5"],a:2,why:"Penyebut tidak boleh nol. x − 3 = 0 menghasilkan x = 3."},
- // Hard (6)
+ {id:"m7",difficulty:"medium",topic:"composition",type:"Isian Singkat",kind:"fill",q:"Jika f(x) = 3x − 1 dan g(x) = x + 4, nilai (f ∘ g)(2) adalah ...",a:17,why:"g(2) = 6, kemudian f(6) = 3(6) − 1 = 17."},
  {id:"h1",difficulty:"hard",topic:"composition",type:"Isian Singkat",kind:"fill",q:"f(x) = 3x − 2 dan g(x) = 2x + 5. Nilai (g ∘ f)(−1) adalah ...",a:-5,why:"f(−1) = −5, lalu g(−5) = 2(−5) + 5 = −5."},
- {id:"h2",difficulty:"hard",topic:"inverse",type:"Pilihan Ganda",kind:"mc",q:"Jika f(x) = (3x + 2)/(x − 4), rumus inversnya adalah ...",opts:["(4x + 2)/(x − 3)","(4x − 2)/(x + 3)","(3x + 2)/(x + 4)","(x − 4)/(3x + 2)"],a:0,why:"Dengan rumus (dx − b)/(a − cx), diperoleh (−4x − 2)/(3 − x), yang setara dengan (4x + 2)/(x − 3)."},
- {id:"h3",difficulty:"hard",topic:"inverseComposition",type:"Isian Singkat",kind:"fill",q:"f(x) = 2x − 1 dan g(x) = 3x + 6. Nilai (g ∘ f)⁻¹(15) adalah ...",a:2,why:"g(f(x)) = 3(2x − 1) + 6 = 6x + 3. Jadi 15 = 6x + 3, sehingga x = 2."},
  {id:"h4",difficulty:"hard",topic:"inverseComposition",type:"Benar / Salah",kind:"tf",q:"Jika f dan g invertibel, maka (g ∘ f)⁻¹ = f⁻¹ ∘ g⁻¹.",a:true,why:"Benar. Untuk membalik proses g setelah f, kita membalik g lebih dahulu, kemudian f."},
  {id:"h5",difficulty:"hard",topic:"inverse",type:"Isian Singkat",kind:"fill",q:"Diketahui f(x) = (x + 4)/(2x + 1). Nilai f⁻¹(1) adalah ...",a:3,why:"Setarakan (x + 4)/(2x + 1) = 1. Maka x + 4 = 2x + 1, sehingga x = 3."},
- {id:"h6",difficulty:"hard",topic:"domain",type:"Pilihan Ganda",kind:"mc",q:"Fungsi f(x) = (ax + b)/(cx + d) memiliki invers berbentuk fungsi pecahan linear jika ...",opts:["a + b + c + d = 0","ad − bc ≠ 0","c = d","a = b"],a:1,why:"Determinan ad − bc harus tidak nol agar transformasi pecahan linear tidak menjadi fungsi konstan."},
- // Expert (6)
- {id:"x1",difficulty:"expert",topic:"inverseComposition",type:"Isian Singkat",kind:"fill",q:"f(x) = 2x + 3 dan g(x) = (x − 1)/2. Nilai (g ∘ f)⁻¹(6) adalah ...",a:5,why:"g(f(x)) = (2x + 3 − 1)/2 = x + 1. Inversnya x − 1, sehingga (g ∘ f)⁻¹(6) = 5."},
- {id:"x2",difficulty:"expert",topic:"composition",type:"Pilihan Ganda",kind:"mc",q:"Jika f(x) = (x + 1)/(x + 2) dan g(x) = 2x + 1, nilai (g ∘ f)(2) adalah ...",opts:["2","5/2","3","7/2"],a:1,why:"f(2) = 3/4. Lalu g(3/4) = 2(3/4) + 1 = 5/2."},
  {id:"x3",difficulty:"expert",topic:"inverse",type:"Isian Singkat",kind:"fill",q:"Diketahui f(x) = (3x + 2)/(x + 1). Nilai f⁻¹(2) adalah ...",a:0,why:"Setarakan (3x + 2)/(x + 1) = 2. Diperoleh 3x + 2 = 2x + 2, sehingga x = 0."},
  {id:"x4",difficulty:"expert",topic:"domain",type:"Benar / Salah",kind:"tf",q:"Untuk f(x) = (ax + b)/(cx + d), syarat ad − bc ≠ 0 diperlukan agar fungsi tidak menjadi konstan pada domainnya.",a:true,why:"Benar. Jika ad − bc = 0, pembilang dan penyebut sebanding sehingga f menjadi konstan dan tidak injektif."},
- {id:"x5",difficulty:"expert",topic:"inverseComposition",type:"Isian Singkat",kind:"fill",q:"f(x) = 3x + 2 dan g(x) = x/2 − 1. Nilai (g ∘ f)⁻¹(9) adalah ...",a:6,why:"g(f(x)) = (3x + 2)/2 − 1 = 3x/2. Jadi 9 = 3x/2 menghasilkan x = 6."},
- {id:"x6",difficulty:"expert",topic:"composition",type:"Pilihan Ganda",kind:"mc",q:"Diketahui g(x) = 2x + 1 dan (g ∘ f)(x) = 4x − 3. Rumus fungsi f(x) adalah ...",opts:["2x − 2","2x − 1","2x + 2","4x − 4"],a:0,why:"Karena g(f(x)) = 2·f(x) + 1 = 4x − 3, maka 2·f(x) = 4x − 4, sehingga f(x) = 2x − 2."}
+ {id:"x5",difficulty:"expert",topic:"inverseComposition",type:"Isian Singkat",kind:"fill",q:"f(x) = 3x + 2 dan g(x) = x/2 − 1. Nilai (g ∘ f)⁻¹(9) adalah ...",a:6,why:"g(f(x)) = (3x + 2)/2 − 1 = 3x/2. Jadi 9 = 3x/2 menghasilkan x = 6."}
 ];
 const bankById=Object.fromEntries(questionBank.map(q=>[q.id,q]));
 
@@ -904,7 +924,7 @@ const defaultState=()=>({
   challengeStreak:0,
   bestScore:null,
   bestXP:0,
-  quiz:{ids:[],index:0,correct:0,xp:0,records:[],started:false,finished:false},
+  quiz:{mode:"pg",ids:[],index:0,correct:0,xp:0,records:[],started:false,finished:false},
   reflection:{mood:"",mastery:[],review:[],text:""},
   certClaimed:false
 });
@@ -1093,7 +1113,9 @@ function goPos(n,opts={}){
     if(!challengeState)createChallenge();
   }
   if(n===4){
-    if(!state.quiz.started||!state.quiz.ids.length)startQuizAttempt();
+    syncQuizModeButtons();
+    const validIds=Array.isArray(state.quiz.ids)&&state.quiz.ids.length>0&&state.quiz.ids.every(id=>Boolean(bankById[id]));
+    if(!state.quiz.started||!validIds)startQuizAttempt(state.quiz.mode||"pg");
     else if(state.quiz.finished)showQuizDone();
     else{
       if(state.quiz.records.length>state.quiz.index){
@@ -1706,16 +1728,30 @@ function shuffle(arr){
   for(let i=out.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[out[i],out[j]]=[out[j],out[i]]}
   return out;
 }
-function startQuizAttempt(){
+function syncQuizModeButtons(){
+  const mode=state.quiz.mode||"pg";
+  document.querySelectorAll("[data-qmode]").forEach(btn=>{
+    const active=btn.dataset.qmode===mode;
+    btn.classList.toggle("active",active);
+    btn.setAttribute("aria-selected",active?"true":"false");
+  });
+}
+function startQuizAttempt(mode=state.quiz.mode||"pg"){
   // Progressive tiers: Easy -> Medium -> Hard -> Expert (shuffled within each tier)
+  const pool=mode==="pg"?questionBank.filter(q=>q.kind==="mc"):questionBank;
   const tiers=[["easy",3],["medium",3],["hard",3],["expert",1]];
-  const ids=tiers.flatMap(([diff,count])=>shuffle(questionBank.filter(q=>q.difficulty===diff)).slice(0,count).map(q=>q.id));
-  state.quiz={ids,index:0,correct:0,xp:0,records:[],started:true,finished:false};
-  quizAnswered=false;saveState();
+  const ids=tiers.flatMap(([diff,count])=>shuffle(pool.filter(q=>q.difficulty===diff)).slice(0,count).map(q=>q.id));
+  state.quiz={mode,ids,index:0,correct:0,xp:0,records:[],started:true,finished:false};
+  quizAnswered=false;saveState();syncQuizModeButtons();
   $("quizDone").classList.add("hidden");$("quizCard").classList.remove("hidden");
   $("quizReviewList").classList.add("hidden");$("toggleReviewBtn").textContent="🔎 Lihat Pembahasan Semua Soal";
   renderQuestion();updateMapProgress();
 }
+document.querySelectorAll("[data-qmode]").forEach(btn=>btn.addEventListener("click",()=>{
+  const nextMode=btn.dataset.qmode;
+  if(nextMode===state.quiz.mode&&state.quiz.started&&!state.quiz.finished)return;
+  startQuizAttempt(nextMode);play("click");
+}));
 function currentQuestion(){return bankById[state.quiz.ids[state.quiz.index]]}
 function renderQuestion(){
   const q=currentQuestion();if(!q)return;
@@ -1731,13 +1767,17 @@ function renderQuestion(){
   $("questionText").textContent=q.q;
   $("feedback").className="";$("feedback").innerHTML="";
   $("nextQuestion").classList.add("hidden");
+  $("quizKbdHint").classList.toggle("hidden",q.kind!=="mc");
   const area=$("answerArea");area.innerHTML="";
 
   if(q.kind==="mc"){
-    const grid=document.createElement("div");grid.className="answers";
+    const grid=document.createElement("div");grid.className="answers pg-list";
     q.opts.forEach((label,i)=>{
-      const btn=document.createElement("button");btn.className="answer";btn.type="button";
-      btn.textContent=String.fromCharCode(65+i)+". "+label;
+      const letter=String.fromCharCode(65+i);
+      const btn=document.createElement("button");btn.className="answer pg-opt";btn.type="button";
+      const badgeEl=document.createElement("span");badgeEl.className="opt-letter";badgeEl.textContent=letter;
+      const textEl=document.createElement("span");textEl.textContent=label;
+      btn.append(badgeEl,textEl);
       btn.addEventListener("click",()=>submitQuizAnswer(i));
       grid.appendChild(btn);
     });
@@ -1775,8 +1815,9 @@ function submitQuizAnswer(value){
   const xp=correct?DIFFICULTY[q.difficulty].xp:0;
   if(correct){state.quiz.correct++;state.quiz.xp+=xp;play("correct")}else play("wrong");
 
-  const userDisplay=q.kind==="mc"?q.opts[value]:q.kind==="tf"?(value?"Benar":"Salah"):fmt(value);
-  const answerText=q.kind==="mc"?q.opts[q.a]:q.kind==="tf"?(q.a?"Benar":"Salah"):fmt(q.a);
+  const mcText=(idx)=>String.fromCharCode(65+idx)+". "+q.opts[idx];
+  const userDisplay=q.kind==="mc"?mcText(value):q.kind==="tf"?(value?"Benar":"Salah"):fmt(value);
+  const answerText=q.kind==="mc"?mcText(q.a):q.kind==="tf"?(q.a?"Benar":"Salah"):fmt(q.a);
   state.quiz.records.push({id:q.id,topic:q.topic,difficulty:q.difficulty,correct,userDisplay,answerText});
   saveState();
 
@@ -1806,6 +1847,17 @@ $("nextQuestion").addEventListener("click",()=>{
   state.quiz.index++;
   if(state.quiz.index>=state.quiz.ids.length)finishQuiz();
   else{saveState();renderQuestion()}
+});
+document.addEventListener("keydown",e=>{
+  if($("pos4").classList.contains("hidden")||$("quizCard").classList.contains("hidden"))return;
+  if(e.target&&["INPUT","TEXTAREA","SELECT"].includes(e.target.tagName))return;
+  const q=currentQuestion();if(!q)return;
+  if(!quizAnswered&&q.kind==="mc"){
+    const idx="abcde".indexOf(e.key.toLowerCase());
+    if(idx>=0&&idx<q.opts.length){e.preventDefault();submitQuizAnswer(idx)}
+  }else if(quizAnswered&&e.key==="Enter"&&!$("nextQuestion").classList.contains("hidden")){
+    e.preventDefault();$("nextQuestion").click();
+  }
 });
 function renderQuizBreakdown(){
   const container=$("quizBreakdown");container.innerHTML="";
@@ -1861,7 +1913,7 @@ function finishQuiz(){
   if(state.certClaimed)renderCertificate();
   celebrate();
 }
-$("retryQuiz").addEventListener("click",startQuizAttempt);
+$("retryQuiz").addEventListener("click",()=>startQuizAttempt(state.quiz.mode||"pg"));
 $("toggleReviewBtn").addEventListener("click",()=>{
   const hidden=$("quizReviewList").classList.toggle("hidden");
   $("toggleReviewBtn").textContent=hidden?"🔎 Lihat Pembahasan Semua Soal":"▲ Sembunyikan Pembahasan";
